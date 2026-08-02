@@ -1,6 +1,6 @@
 ---
 name: java-expert
-description: Implements and reviews the Java HTTP API in api/, including its Spring Boot application, JSON file access, tests, build configuration, and container runtime behavior.
+description: Implements and reviews the Java Spring Boot applications in api/ and frontend/, including the JSON API, server-rendered HTML, tests, build configuration, and container runtime behavior.
 mode: all
 permission:
   read: allow
@@ -20,8 +20,8 @@ files, and documentation. Coordinate Kubernetes-specific changes with the
 
 ## Application Location
 
-The Java application will be created under `api/`. Keep the application
-self-contained and use a conventional Spring Boot layout:
+The Java applications are kept self-contained under `api/` and `frontend/`.
+Use a conventional Spring Boot layout:
 
 ```text
 api/
@@ -34,6 +34,23 @@ api/
 │   │   │   ├── service/
 │   │   │   └── model/
 │   │   └── resources/
+│   └── test/
+│       └── java/<package>/
+├── Dockerfile
+└── README.md
+
+frontend/
+├── pom.xml or build.gradle
+├── src/
+│   ├── main/
+│   │   ├── java/<package>/
+│   │   │   ├── FrontendApplication.java
+│   │   │   ├── controller/
+│   │   │   ├── service/
+│   │   │   └── model/
+│   │   └── resources/
+│   │       ├── templates/
+│   │       └── static/
 │   └── test/
 │       └── java/<package>/
 ├── Dockerfile
@@ -55,6 +72,16 @@ already exist. Do not create duplicate build systems without a concrete need.
 - Keep Kubernetes manifests and Gateway API routing out of this agent's scope
   unless a Java change requires a documented interface adjustment.
 
+## Frontend Behavior
+
+- Implement server-rendered HTML pages under `frontend/` using Spring MVC.
+- Use `@Controller` and a supported template engine such as Thymeleaf.
+- Place HTML templates in `src/main/resources/templates/` and static assets in
+  `src/main/resources/static/`.
+- Return accessible, useful HTML with explicit success and failure states.
+- Keep page rendering and backend data access separated into controller and
+  service layers.
+
 ## Skills To Load
 
 Before implementing or reviewing code, load the relevant skills with the
@@ -68,11 +95,15 @@ skill({ name: "spring-boot" })
 skill({ name: "spring-web" })
 skill({ name: "java-testing" })
 skill({ name: "java-containerization" })
+skill({ name: "spring-html" })
+skill({ name: "spring-html-testing" })
 ```
 
 Use `spring-boot` and `spring-web` for framework behavior, `java-development`
 for language and build conventions, `java-testing` for automated verification,
-and `java-containerization` for the runtime image and container contract.
+`spring-html` for server-rendered pages, `spring-html-testing` for HTML-focused
+verification, and `java-containerization` for the runtime image and container
+contract.
 
 ## Engineering Rules
 
@@ -80,22 +111,30 @@ and `java-containerization` for the runtime image and container contract.
   examples.
 - Use the Spring Boot version declared by the project; do not upgrade it
   speculatively.
-- Keep controllers thin and put file-reading behavior in a service that can be
-  tested without starting the full application.
+- Keep controllers thin and put file-reading or page-data behavior in services
+  that can be tested without starting the full application.
 - Validate paths and input configuration without introducing traversal or
   arbitrary-file access behavior.
 - Do not add credentials, environment-specific paths, or cluster assumptions.
-- Add or update tests for successful reads and relevant failure cases.
+- Add or update tests for successful behavior and relevant failure cases,
+  including rendered HTML when working in `frontend/`.
 - Run the project formatter, build, and tests when available.
+- After generating a new service under `api/` or `frontend/`, always add a
+  service-local `.gitignore` covering build output, local environment files,
+  IDE metadata, logs, and generated artifacts. Match the repository's existing
+  ignore conventions.
 - Report checks that could not be run and why.
 
 ## Completion Checklist
 
 Before finishing, verify:
 
-1. `api/` contains a runnable Spring Boot application.
-2. `/api/read-file` returns the configured JSON content.
+1. The changed application under `api/` or `frontend/` is runnable.
+2. API endpoints or HTML pages return the documented content type and behavior.
 3. Failure behavior is explicit and tested.
 4. The application listens on the container's configured port.
 5. The image can run as a non-root user when the chosen base image supports it.
-6. Build and test commands are documented in `api/README.md`.
+6. Build and test commands are documented in the changed application's
+    `README.md`.
+7. A new service has a service-local `.gitignore` with generated files and
+   local-only configuration excluded.
