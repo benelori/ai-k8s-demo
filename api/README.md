@@ -14,7 +14,17 @@ unreadable, or invalid file returns HTTP 500 with a safe JSON error message.
 
 ## Build and test
 
-Run the Gradle commands from the `api/` directory. From the repository root:
+### Local Gradle
+
+Install Java 21 or newer and Gradle 9.4.1 or newer, then run the Gradle
+commands from the `api/` directory. Verify the installation with:
+
+```sh
+java --version
+gradle --version
+```
+
+From the repository root:
 
 ```sh
 cd api
@@ -35,11 +45,13 @@ JSON_FILE_PATH="$PWD/src/main/resources/data.json" gradle bootRun
 
 ## Container
 
-From the `api/` directory, build the Gradle artifact, then build and run the
-image:
+### Docker
+
+Install Docker, then run the following from the `api/` directory. The
+Dockerfile's build stage installs and runs Gradle inside the build image, so a
+local Gradle installation is not required for the Docker workflow:
 
 ```sh
-gradle bootJar
 docker build -t file-api:local .
 docker run --rm -p 8080:8080 \
   -e JSON_FILE_PATH=/data/data.json \
@@ -48,10 +60,9 @@ docker run --rm -p 8080:8080 \
 ```
 
 If running the Docker command from the repository root instead, use the
-following commands. The artifact must be built first from `api/`:
+following commands:
 
 ```sh
-gradle -p api bootJar
 docker build -t file-api:local api
 docker run --rm -p 8080:8080 \
   -e JSON_FILE_PATH=/data/data.json \
