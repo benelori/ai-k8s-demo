@@ -1,0 +1,8 @@
+# Template: replace <json-file-path> with the path expected by the application.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: <configmap-name>
+  namespace: <application-namespace>
+data:
+  JSON_FILE_PATH: <json-file-path>

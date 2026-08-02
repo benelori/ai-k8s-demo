@@ -1,0 +1,3 @@
+# Node placement is cluster-dependent. Add nodeSelector, affinity, or
+# topologySpreadConstraints only when the target cluster requirements are
+# known; the default Minikube cluster needs no provider-specific settings.

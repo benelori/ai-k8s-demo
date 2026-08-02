@@ -1,0 +1,31 @@
+# Template: this hostPath example is suitable only for a single-node local
+# cluster such as Minikube. Replace it with a CSI-backed storage design for
+# shared or production clusters.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: <persistent-volume-name>
+spec:
+  capacity:
+    storage: <storage-size>
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: <storage-class-name>
+  hostPath:
+    path: <node-local-path>
+    type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: <persistent-volume-claim-name>
+  namespace: <application-namespace>
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: <requested-storage-size>
+  storageClassName: <storage-class-name>
+  volumeName: <persistent-volume-name>

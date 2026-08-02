@@ -1,0 +1,2 @@
+# Pod behavior is normally declared in the Deployment template. Use the
+# k8s-deployments/resources/api-deployment.yaml template for application Pods.
