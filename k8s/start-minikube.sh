@@ -3,7 +3,8 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-IMAGE="file-api:multistage"
+API_IMAGE="file-api:multistage"
+FRONTEND_IMAGE="file-frontend:multistage"
 PROFILE="minikube"
 SKIP_BUILD=false
 
@@ -11,12 +12,12 @@ usage() {
   cat <<'EOF'
 Usage: ./k8s/start-minikube.sh [--skip-build]
 
-Starts Minikube when necessary, builds the application image in Minikube's
+Starts Minikube when necessary, builds the API and frontend images in Minikube's
 container runtime, installs Envoy Gateway, seeds the Minikube PV, and applies
 the application manifests.
 
-Use --skip-build when file-api:multistage has already been loaded into the
-Minikube image cache.
+Use --skip-build when both application images have already been loaded into
+the Minikube image cache.
 EOF
 }
 
@@ -53,11 +54,13 @@ kubectl cluster-info >/dev/null
 if [[ "$SKIP_BUILD" == false ]]; then
   printf '%s\n' 'Building the image inside Minikube...'
   eval "$(minikube docker-env -p "$PROFILE")"
-  docker build -t "$IMAGE" ./api
+  docker build -t "$API_IMAGE" ./api
+  docker build -t "$FRONTEND_IMAGE" ./frontend
 else
-  if ! minikube image ls -p "$PROFILE" | grep -q "${IMAGE}"; then
-    printf 'image %s is not loaded in Minikube; omit --skip-build or run:\n' "$IMAGE" >&2
-    printf '  minikube image load %s\n' "$IMAGE" >&2
+  if ! minikube image ls -p "$PROFILE" | grep -q "${API_IMAGE}" \
+    || ! minikube image ls -p "$PROFILE" | grep -q "${FRONTEND_IMAGE}"; then
+    printf 'both application images must be loaded in Minikube; omit --skip-build or run:\n' >&2
+    printf '  minikube image load %s %s\n' "$API_IMAGE" "$FRONTEND_IMAGE" >&2
     exit 1
   fi
 fi
@@ -67,6 +70,7 @@ printf '%s\n' 'Installing or updating Envoy Gateway...'
 
 printf '%s\n' 'Creating the application namespace...'
 kubectl apply -f k8s/manifests/namespace.yaml
+kubectl apply -f k8s/manifests/frontend-namespace.yaml
 
 printf '%s\n' 'Preparing the Minikube hostPath volume...'
 minikube ssh -p "$PROFILE" -- \
@@ -85,6 +89,9 @@ kubectl wait --for=jsonpath='{.status.phase}'=Bound \
 
 printf '%s\n' 'Waiting for the API Deployment...'
 kubectl rollout status deployment/file-api -n file-api --timeout=180s
+
+printf '%s\n' 'Waiting for the frontend Deployment...'
+kubectl rollout status deployment/file-frontend -n file-frontend --timeout=180s
 
 printf '%s\n' 'Startup completed.'
 kubectl get pods,svc -n file-api
