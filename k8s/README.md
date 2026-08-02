@@ -1,7 +1,7 @@
 # Minikube deployment
 
 This directory contains the manifests and scripts for deploying the Java file
-API to a local Minikube cluster.
+API and server-rendered frontend to a local Minikube cluster.
 
 `manifests/` is used for files applied with `kubectl`; it describes Kubernetes
 objects more precisely than the generic name `resources/`.
@@ -10,7 +10,8 @@ objects more precisely than the generic name `resources/`.
 
 Install these command-line tools before following this guide:
 
-- **Docker Engine**: builds the `file-api:multistage` image and is used by the
+- **Docker Engine**: builds the `file-api:multistage` and
+  `file-frontend:multistage` images and is used by the
   Minikube Docker driver.
 - **Minikube**: runs the local Kubernetes cluster. This setup was verified with
   Minikube `v1.38.1`.
@@ -48,10 +49,11 @@ the failure modes covered by this exercise:
 - starts the stopped Minikube profile and selects the `minikube` kubectl
   context;
 - verifies the Kubernetes API is reachable;
-- builds `file-api:multistage` inside Minikube's image cache, avoiding
+- builds `file-api:multistage` and `file-frontend:multistage` inside Minikube's image cache, avoiding
   `ImagePullBackOff` for this local-only image;
 - installs or upgrades the pinned Envoy Gateway release;
-- creates the Namespace before namespaced resources are applied;
+- creates the `file-api` and `file-frontend` Namespaces before namespaced
+  resources are applied;
 - seeds the Minikube-only `hostPath` volume before the PVC and Deployment are
   used;
 - applies manifests in an idempotent order and waits for the PVC and two API
@@ -70,11 +72,11 @@ Minikube, skip the build:
 ./k8s/start-minikube.sh --skip-build
 ```
 
-If an image was built with the host Docker daemon, load it before using
+If images were built with the host Docker daemon, load them before using
 `--skip-build`:
 
 ```bash
-minikube image load file-api:multistage
+minikube image load file-api:multistage file-frontend:multistage
 ./k8s/start-minikube.sh --skip-build
 ```
 
@@ -104,16 +106,24 @@ build or inspect the local image.
 
 ## Planned Kubernetes resources
 
-The complete exercise will add these resources, consistently labeled and
-scoped to an application Namespace:
+The complete exercise uses these resources, consistently labeled and scoped to
+the `file-api` and `file-frontend` Namespaces:
 
-1. A Deployment with two Java application Pods.
-2. A Service targeting those Pods on port `8080`.
-3. Configuration for `JSON_FILE_PATH=/data/data.json`, kept outside the image.
-4. A PersistentVolume and PersistentVolumeClaim that supply `data.json` at
+   1. An API Deployment with two Java application Pods.
+   2. An API Service targeting those Pods on port `8080`.
+   3. API configuration for `JSON_FILE_PATH=/data/data.json`, kept outside the image.
+   4. A separate `file-frontend` Namespace containing the frontend Deployment
+   and Service.
+   5. A frontend Deployment with two Java application Pods.
+   6. A frontend Service targeting those Pods on port `8081`.
+   7. Frontend configuration setting
+   `BACKEND_BASE_URL=http://api-service.file-api.svc.cluster.local:8080`.
+   8. A PersistentVolume and PersistentVolumeClaim that supply `data.json` at
    `/data/data.json` and are readable by UID `10001`.
-5. A Gateway API Gateway and HTTPRoute exposing `/api` through the Envoy-like
-   Gateway implementation.
+   9. A Gateway API Gateway and HTTPRoutes exposing `/` to the frontend and
+    `/api` to the API through the Envoy-like Gateway implementation. Because
+    the Gateway is in `file-api` and the frontend route is in `frontend`, the
+    Gateway listener allows routes from all namespaces.
 
 The runnable storage implementation is a Minikube-only `hostPath`
 PersistentVolume at `/mnt/data/file-api`, bound through the `api-data` PVC.
@@ -146,6 +156,7 @@ the application manifests:
 ```bash
 eval "$(minikube docker-env)"
 docker build -t file-api:multistage ./api
+docker build -t file-frontend:multistage ./frontend
 ./k8s/install-envoy.sh
 kubectl apply -f k8s/manifests/namespace.yaml
 minikube ssh -- 'sudo mkdir -p /mnt/data/file-api && sudo chmod 755 /mnt/data/file-api'
@@ -155,14 +166,14 @@ kubectl apply -f k8s/manifests/
 kubectl rollout status deployment/file-api -n file-api
 ```
 
-The image uses `IfNotPresent`, so the Pods use the locally built
-`file-api:multistage` image rather than pulling from a registry.
+The images use `IfNotPresent`, so the Pods use the locally built images rather
+than pulling from a registry.
 
 If the image was built with the host Docker daemon instead of after
 `eval "$(minikube docker-env)"`, load it explicitly into Minikube:
 
 ```bash
-minikube image load file-api:multistage
+minikube image load file-api:multistage file-frontend:multistage
 kubectl rollout restart deployment/file-api -n file-api
 kubectl rollout status deployment/file-api -n file-api
 ```
