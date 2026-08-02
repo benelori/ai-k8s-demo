@@ -1,0 +1,42 @@
+[tasks."link:agentic:github"]
+description = "Symlink .agents/{agents,skills} to .github/ for GitHub Copilot discovery"
+dir = "{{config_root}}"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+mkdir -p .github
+for dir in agents skills; do
+  if [[ -d ".agents/${dir}" ]]; then
+    target=".github/${dir}"
+    # Remove existing directory (but not symlink) before creating symlink
+    [[ -d "${target}" && ! -L "${target}" ]] && rm -rf "${target}"
+    ln -sfn "../.agents/${dir}" "${target}"
+    echo "Linked .agents/${dir} -> ${target}"
+  fi
+done
+'''
+
+[tasks."link:agentic:opencode"]
+description = "Symlink .agents/{agents,skills} to .opencode/ for OpenCode discovery"
+dir = "{{config_root}}"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+mkdir -p .opencode
+for dir in agents skills; do
+  if [[ -d ".agents/${dir}" ]]; then
+    target=".opencode/${dir}"
+    # Remove existing directory (but not symlink) before creating symlink
+    [[ -d "${target}" && ! -L "${target}" ]] && rm -rf "${target}"
+    ln -sfn "../.agents/${dir}" "${target}"
+    echo "Linked .agents/${dir} -> ${target}"
+  fi
+done
+'''
+
+[tasks."link:agentic:all"]
+description = "Symlink .agents/ to both .github/ and .opencode/"
+depends = ["link:agentic:github", "link:agentic:opencode"]
+
+[hooks]
+enter = "mise install && mise run link:agentic:all"
