@@ -14,7 +14,15 @@ build and deployment contract.
 
 ## Runtime Contract
 
-- Build from the project artifact produced by the declared build tool.
+- Use a multi-stage Dockerfile:
+  - The build stage uses the project's Gradle or Maven build tool and a JDK to
+    compile the application and produce its deployable artifact.
+  - The runtime stage uses a JRE-only image where practical and copies only the
+    compiled artifact from the build stage.
+  - Do not copy the source tree, build tool, dependency caches, or credentials
+    into the runtime stage.
+- Build the runtime image from the artifact produced by the build stage rather
+  than requiring a pre-built artifact on the host.
 - Keep the HTTP port configurable and document its default.
 - Supply the JSON file location through environment-backed application
   configuration.
@@ -24,8 +32,12 @@ build and deployment contract.
 
 ## Verification
 
-1. Build the image from `api/` using the documented command.
-2. Run it with a temporary JSON file and the configured file path.
-3. Call `GET /api/read-file` and verify the response.
-4. Confirm the container process can read the file as its runtime user.
-5. Document image build, run, port, and configuration commands.
+1. Build the multi-stage image from `api/` using the documented command.
+2. Confirm the build stage completes the declared Gradle or Maven build and
+   the runtime stage copies the resulting artifact.
+3. Confirm the final image contains the runtime artifact but not the source
+   tree or build tool caches.
+4. Run it with a temporary JSON file and the configured file path.
+5. Call `GET /api/read-file` and verify the response.
+6. Confirm the container process can read the file as its runtime user.
+7. Document image build, run, port, and configuration commands.
