@@ -1,0 +1,8 @@
+#!/bin/sh
+
+if command -v gradle >/dev/null 2>&1; then
+  exec gradle "$@"
+fi
+
+echo "Gradle is required. Install Gradle 8.14+ or use the documented Docker build." >&2
+exit 1

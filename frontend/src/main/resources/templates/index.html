@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>File API message</title>
+    <link rel="stylesheet" th:href="@{/styles.css}">
+</head>
+<body>
+<main class="card">
+    <p class="eyebrow">Frontend application</p>
+    <h1>Message from the backend</h1>
+
+    <section th:if="${backendAvailable}" class="success" aria-live="polite">
+        <p class="message" th:text="${message}">The backend message appears here.</p>
+        <details>
+            <summary>View JSON response</summary>
+            <pre th:text="${json}">{}</pre>
+        </details>
+    </section>
+
+    <section th:unless="${backendAvailable}" class="error" role="alert">
+        <h2>Backend unavailable</h2>
+        <p th:text="${error}">The frontend could not fetch data from the backend.</p>
+        <p>Check the backend URL configuration and try again.</p>
+    </section>
+</main>
+</body>
+</html>
