@@ -1,0 +1,14 @@
+# Template: Service selects Pods using the same labels as the Deployment.
+apiVersion: v1
+kind: Service
+metadata:
+  name: <service-name>
+  namespace: <application-namespace>
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: <pod-label-name>
+  ports:
+    - name: http
+      port: <service-port>
+      targetPort: <container-port>

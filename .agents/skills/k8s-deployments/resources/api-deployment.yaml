@@ -1,0 +1,40 @@
+# Template: replace image, names, labels, replica count, and mount names.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: <deployment-name>
+  namespace: <application-namespace>
+spec:
+  replicas: <replica-count>
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: <pod-label-name>
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: <pod-label-name>
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: <runtime-uid>
+      containers:
+        - name: <container-name>
+          image: <image>
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: <container-port>
+          envFrom:
+            - configMapRef:
+                name: <configmap-name>
+          volumeMounts:
+            - name: <data-volume-name>
+              mountPath: <data-mount-path>
+              readOnly: true
+      volumes:
+        - name: <data-volume-name>
+          configMap:
+            name: <data-configmap-name>
+            items:
+              - key: data.json
+                path: data.json

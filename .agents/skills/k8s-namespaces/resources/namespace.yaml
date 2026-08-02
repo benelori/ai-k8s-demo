@@ -1,0 +1,5 @@
+# Template: replace <application-namespace> with a DNS-compatible namespace.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: <application-namespace>

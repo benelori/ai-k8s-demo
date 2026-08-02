@@ -1,0 +1,2 @@
+# Scaling is represented by spec.replicas in the Deployment template.
+# The initial application value for this repository is 2.

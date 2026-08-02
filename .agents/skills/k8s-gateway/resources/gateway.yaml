@@ -1,0 +1,40 @@
+# Template: replace every <...> value with application-specific details.
+# Assumes Gateway API v1 and an Envoy Gateway installation whose GatewayClass
+# controller is gateway.envoyproxy.io/gatewayclass-controller.
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: <gateway-class-name>
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: <gateway-name>
+  namespace: <application-namespace>
+spec:
+  gatewayClassName: <gateway-class-name>
+  listeners:
+    - name: <listener-name>
+      protocol: HTTP
+      port: <listener-port>
+      # Optional: use hostname when the application needs host-based routing.
+      # hostname: <listener-hostname>
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: <route-name>
+  namespace: <application-namespace>
+spec:
+  parentRefs:
+    - name: <gateway-name>
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: <url-path-prefix>
+      backendRefs:
+        - name: <backend-service-name>
+          port: <backend-service-port>
